@@ -29,54 +29,53 @@
     </div>
   </div>
 
-  <!-- Desktop / Tablet Top Navigation -->
+  <!-- Sticky Header + Navigation Tabs -->
   <header class="topbar">
     <div class="topbar-inner">
       <button type="button" class="brand-lockup" data-nav="home" aria-label="Rento Home">
-        <img src="/assets/ic_rental_logo.jpg" alt="Rento Logo" class="brand-avatar" />
+        <img src="/assets/ic_rental_logo.jpg" alt="Rento" class="brand-avatar" />
         <span class="brand-wordmark">RENT<span class="gold-o">O</span></span>
-        <span class="brand-pill">2-in-1 Web &amp; Android</span>
       </button>
 
       <nav class="desktop-nav" aria-label="Primary Navigation">
-        <button type="button" class="nav-btn active" data-nav="home">Explore</button>
-        <button type="button" class="nav-btn" data-nav="post">Post Free</button>
-        <button type="button" class="nav-btn" data-nav="profile">Profile &amp; My Ads</button>
+        <button type="button" class="nav-btn active" data-nav="home">🏠 Explore</button>
+        <button type="button" class="nav-btn" data-nav="post">➕ Post Free</button>
+        <button type="button" class="nav-btn" data-nav="profile">👤 Profile</button>
       </nav>
 
       <div class="topbar-actions">
-        <button type="button" id="btnDownloadApkTop" class="btn-apk-top">
-          ⬇️ Download APK
-        </button>
         <button type="button" id="btnInstallPwaTop" class="btn-install hidden">
-          Install Web App
+          Install App
         </button>
-        <button type="button" class="btn-post-cta" data-nav="post">+ Post Property</button>
+        <button type="button" id="btnDownloadApkTop" class="btn-apk-top">
+          📲 Download APK
+        </button>
       </div>
     </div>
+
+    <!-- Mobile Navigation Strip (never covered by bottom corner widgets) -->
+    <nav class="mobile-tab-bar" aria-label="Mobile Navigation">
+      <button type="button" class="mobile-tab-btn active" data-nav="home">
+        <span>🏠</span>
+        <span>Explore</span>
+      </button>
+      <button type="button" class="mobile-tab-btn" data-nav="post">
+        <span>➕</span>
+        <span>Post Free</span>
+      </button>
+      <button type="button" class="mobile-tab-btn" data-nav="profile">
+        <span>👤</span>
+        <span>Profile</span>
+      </button>
+    </nav>
   </header>
 
   <main class="app-shell">
     <!-- HOME SCREEN -->
     <section id="view-home" class="view active" aria-label="Explore Rentals">
-      <!-- Website APK Download Promo Banner -->
-      <div id="apkPromoBanner" class="apk-promo-banner">
-        <div class="apk-promo-left">
-          <img src="/assets/ic_rental_logo.jpg" alt="Rento Android App" class="apk-promo-icon" />
-          <div class="apk-promo-text">
-            <strong>Download Rento Android App (APK)</strong>
-            <span>Fast local-city rentals on your phone • Direct Call &amp; WhatsApp</span>
-          </div>
-        </div>
-        <div class="apk-promo-actions">
-          <button type="button" id="btnDownloadApkBanner" class="apk-btn-gold">⬇️ Download APK</button>
-          <button type="button" id="btnDismissApkBanner" class="apk-dismiss-btn" aria-label="Dismiss banner">✕</button>
-        </div>
-      </div>
-
       <!-- Hero Banner -->
       <div class="hero-banner">
-        <img src="/assets/img_hero_rental.jpg" alt="Rento Properties" class="hero-bg" />
+        <img src="/assets/img_hero_rental.jpg" alt="" class="hero-bg" onerror="this.style.display='none'" />
         <div class="hero-scrim"></div>
         <div class="hero-content">
           <div>
@@ -99,13 +98,9 @@
               <span class="btn-icon" aria-hidden="true">🏠</span>
               <span>Post Free</span>
             </button>
-            <button type="button" id="btnDownloadApkHero" class="hero-btn-gold">
-              <span class="btn-icon" aria-hidden="true">📲</span>
-              <span>Download APK</span>
-            </button>
             <button type="button" id="btnInstallPwaHero" class="hero-btn-glass hidden">
               <span class="btn-icon" aria-hidden="true">⚡</span>
-              <span>Install Web App</span>
+              <span>Install App</span>
             </button>
           </div>
         </div>
@@ -338,22 +333,6 @@
       </div>
     </section>
   </main>
-
-  <!-- Mobile Bottom Navigation -->
-  <nav class="bottom-nav" aria-label="Mobile Navigation">
-    <button type="button" class="bottom-nav-btn active" data-nav="home">
-      <span>🏠</span>
-      <small>Explore</small>
-    </button>
-    <button type="button" class="bottom-nav-btn" data-nav="post">
-      <span>➕</span>
-      <small>Post Free</small>
-    </button>
-    <button type="button" class="bottom-nav-btn" data-nav="profile">
-      <span>👤</span>
-      <small>Profile</small>
-    </button>
-  </nav>
 
   <!-- Generic Picker / Sort / Detail Modal -->
   <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">

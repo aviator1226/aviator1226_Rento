@@ -186,6 +186,10 @@
         isMine: false,
         latitude: 31.4697,
         longitude: 74.4426,
+        viewsCount: 0,
+        likesCount: 0,
+        isLiked: false,
+        comments: [],
         updatedAt: now - 300000
       },
       {
@@ -207,6 +211,10 @@
         isMine: false,
         latitude: 25.1865,
         longitude: 55.2744,
+        viewsCount: 0,
+        likesCount: 0,
+        isLiked: false,
+        comments: [],
         updatedAt: now - 200000
       },
       {
@@ -228,9 +236,23 @@
         isMine: false,
         latitude: 24.918,
         longitude: 67.0971,
+        viewsCount: 0,
+        likesCount: 0,
+        isLiked: false,
+        comments: [],
         updatedAt: now - 100000
       }
     ];
+  }
+
+  function normalizePostEngagement(post) {
+    return {
+      ...post,
+      viewsCount: Number(post.viewsCount) || 0,
+      likesCount: Number(post.likesCount) || 0,
+      isLiked: Boolean(post.isLiked),
+      comments: Array.isArray(post.comments) ? post.comments : []
+    };
   }
 
   function loadPosts() {
@@ -238,7 +260,9 @@
       const raw = localStorage.getItem(STORAGE_KEYS.POSTS);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.map(normalizePostEngagement);
+        }
       }
     } catch {
       // ignore
@@ -255,6 +279,77 @@
     } catch {
       showToast('Browser storage full — try removing old photos.');
     }
+  }
+
+  function formatCompactCount(n) {
+    const num = Number(n) || 0;
+    if (num >= 1000000) return `${(num / 1000000).toFixed(1).replace(/\.0$/, '')}M`;
+    if (num >= 1000) return `${(num / 1000).toFixed(1).replace(/\.0$/, '')}K`;
+    return String(num);
+  }
+
+  function formatCommentTime(ts) {
+    const diffSec = Math.max(0, Math.floor((Date.now() - (Number(ts) || Date.now())) / 1000));
+    if (diffSec < 60) return 'Just now';
+    if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+    if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+    return new Date(ts).toLocaleDateString();
+  }
+
+  function syncCardEngagementDom(post) {
+    const card = document.querySelector(`.post-card[data-post-id="${CSS.escape(post.id)}"]`);
+    if (!card) return;
+    const likeBtn = card.querySelector('[data-like-id]');
+    if (likeBtn) {
+      likeBtn.classList.toggle('liked', Boolean(post.isLiked));
+      likeBtn.innerHTML = `${post.isLiked ? '❤️' : '🤍'} <span>${formatCompactCount(post.likesCount)}</span>`;
+    }
+    const commentBtn = card.querySelector('[data-comment-id]');
+    if (commentBtn) {
+      const cCount = Array.isArray(post.comments) ? post.comments.length : 0;
+      commentBtn.innerHTML = `💬 <span>${formatCompactCount(cCount)}</span>`;
+    }
+    const viewsEl = card.querySelector('[data-views-id]');
+    if (viewsEl) {
+      const vCount = Number(post.viewsCount) || 0;
+      viewsEl.textContent = `👁️ ${formatCompactCount(vCount)} ${vCount === 1 ? 'view' : 'views'}`;
+    }
+  }
+
+  function toggleLikePost(postId) {
+    const post = state.posts.find((p) => p.id === postId);
+    if (!post) return null;
+    post.isLiked = !post.isLiked;
+    post.likesCount = Math.max(0, (Number(post.likesCount) || 0) + (post.isLiked ? 1 : -1));
+    savePosts(state.posts);
+    syncCardEngagementDom(post);
+    return post;
+  }
+
+  function incrementPostView(postId) {
+    const post = state.posts.find((p) => p.id === postId);
+    if (!post) return null;
+    post.viewsCount = (Number(post.viewsCount) || 0) + 1;
+    savePosts(state.posts);
+    syncCardEngagementDom(post);
+    return post;
+  }
+
+  function addCommentToPost(postId, text) {
+    const post = state.posts.find((p) => p.id === postId);
+    const trimmed = (text || '').trim();
+    if (!post || !trimmed) return null;
+    if (!Array.isArray(post.comments)) post.comments = [];
+    const comment = {
+      id: `c-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      author: state.profile.fullName || 'Rento User',
+      text: trimmed,
+      createdAt: Date.now()
+    };
+    post.comments.unshift(comment);
+    savePosts(state.posts);
+    syncCardEngagementDom(post);
+    return post;
   }
 
   // --- City-First Ranking Algorithm (Matches Android RentalViewModel) ---
@@ -598,6 +693,9 @@
     const waText = encodeURIComponent(
       `Assalam-o-Alaikum, I saw your "${post.title}" (${post.area}, ${post.city}) on Rento.`
     );
+    const likesCount = Number(post.likesCount) || 0;
+    const commentsCount = Array.isArray(post.comments) ? post.comments.length : 0;
+    const viewsCount = Number(post.viewsCount) || 0;
 
     return `
       <article class="post-card type-${escapeHtml(post.propertyType)}" data-post-id="${escapeHtml(post.id)}">
@@ -625,6 +723,19 @@
           <div class="card-actions">
             <a class="btn-call" href="tel:${escapeHtml(cleanTel)}" onclick="event.stopPropagation()">📞 Call</a>
             <a class="btn-whatsapp" href="https://wa.me/${escapeHtml(cleanWa)}?text=${waText}" target="_blank" rel="noopener" onclick="event.stopPropagation()">💬 WhatsApp</a>
+          </div>
+          <div class="card-engagement">
+            <div class="engage-actions">
+              <button type="button" class="engage-btn ${post.isLiked ? 'liked' : ''}" data-like-id="${escapeHtml(post.id)}" aria-label="Like property">
+                ${post.isLiked ? '❤️' : '🤍'} <span>${formatCompactCount(likesCount)}</span>
+              </button>
+              <button type="button" class="engage-btn" data-comment-id="${escapeHtml(post.id)}" aria-label="Comment on property">
+                💬 <span>${formatCompactCount(commentsCount)}</span>
+              </button>
+            </div>
+            <span class="engage-views" data-views-id="${escapeHtml(post.id)}">
+              👁️ ${formatCompactCount(viewsCount)} ${viewsCount === 1 ? 'view' : 'views'}
+            </span>
           </div>
         </div>
       </article>
@@ -857,38 +968,112 @@
     });
   }
 
-  function openPostDetailModal(post) {
-    const imgs = post.images && post.images.length ? post.images : [defaultImageForType(post.propertyType)];
-    const cleanWa = (post.whatsappNumber || post.phoneNumber || '').replace(/[^\d]/g, '');
-    const cleanTel = (post.phoneNumber || '').replace(/\s+/g, '');
+  function renderCommentsListHtml(comments) {
+    if (!comments || comments.length === 0) {
+      return '<p class="muted-hint" style="margin:4px 0;">No comments yet. Be the first to ask or comment!</p>';
+    }
+    return comments
+      .map(
+        (c) => `
+          <div class="comment-item">
+            <div class="comment-meta">
+              <strong>${escapeHtml(c.author || 'Rento User')}</strong>
+              <span>${escapeHtml(formatCommentTime(c.createdAt))}</span>
+            </div>
+            <p class="comment-text">${escapeHtml(c.text)}</p>
+          </div>
+        `
+      )
+      .join('');
+  }
+
+  function openPostDetailModal(post, focusComments = false) {
+    const activePost = incrementPostView(post.id) || post;
+    const imgs = activePost.images && activePost.images.length ? activePost.images : [defaultImageForType(activePost.propertyType)];
+    const cleanWa = (activePost.whatsappNumber || activePost.phoneNumber || '').replace(/[^\d]/g, '');
+    const cleanTel = (activePost.phoneNumber || '').replace(/\s+/g, '');
     const waText = encodeURIComponent(
-      `Assalam-o-Alaikum, I am interested in "${post.title}" (${post.area}, ${post.city}) listed on Rento.`
+      `Assalam-o-Alaikum, I am interested in "${activePost.title}" (${activePost.area}, ${activePost.city}) listed on Rento.`
     );
-    openModal(
-      TYPE_LABELS[post.propertyType] || 'Property Details',
+    const comments = Array.isArray(activePost.comments) ? activePost.comments : [];
+    const viewsCount = Number(activePost.viewsCount) || 0;
+    const likesCount = Number(activePost.likesCount) || 0;
+
+    const body = openModal(
+      TYPE_LABELS[activePost.propertyType] || 'Property Details',
       `
         <div class="detail-gallery">
-          ${imgs.map((src) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(post.title)}" />`).join('')}
+          ${imgs.map((src) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(activePost.title)}" />`).join('')}
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-          <span class="type-badge" style="background:var(--emerald-primary);">${TYPE_ICONS[post.propertyType] || '🏠'} ${escapeHtml(TYPE_LABELS[post.propertyType])}</span>
-          ${isPostInUserCity(post) ? '<span class="local-city-badge">In Your City</span>' : ''}
+          <span class="type-badge" style="background:var(--emerald-primary);">${TYPE_ICONS[activePost.propertyType] || '🏠'} ${escapeHtml(TYPE_LABELS[activePost.propertyType])}</span>
+          ${isPostInUserCity(activePost) ? '<span class="local-city-badge">In Your City</span>' : ''}
         </div>
-        <div class="card-city">${escapeHtml(post.city)}</div>
-        <div class="card-area">${escapeHtml(post.area)}</div>
-        <div class="card-country" style="margin-bottom:10px;">${escapeHtml(post.countryFlag || '🌍')} ${escapeHtml(post.country)}</div>
+        <div class="card-city">${escapeHtml(activePost.city)}</div>
+        <div class="card-area">${escapeHtml(activePost.area)}</div>
+        <div class="card-country" style="margin-bottom:10px;">${escapeHtml(activePost.countryFlag || '🌍')} ${escapeHtml(activePost.country)}</div>
         <div style="font-size:20px;font-weight:800;color:var(--emerald-primary);margin-bottom:10px;">
-          ${escapeHtml(formatPrice(post.price, post.currencyCode, post.currencySymbol))} / month
+          ${escapeHtml(formatPrice(activePost.price, activePost.currencyCode, activePost.currencySymbol))} / month
         </div>
-        <h3 style="margin:0 0 6px;">${escapeHtml(post.title)}</h3>
-        <p style="margin:0 0 12px;color:var(--text-muted);line-height:1.5;">${escapeHtml(post.description)}</p>
-        <p style="margin:0 0 14px;font-size:13px;color:var(--text-muted);">Posted by <strong>${escapeHtml(post.ownerName || 'Owner')}</strong></p>
+        <h3 style="margin:0 0 6px;">${escapeHtml(activePost.title)}</h3>
+        <p style="margin:0 0 12px;color:var(--text-muted);line-height:1.5;">${escapeHtml(activePost.description)}</p>
+        <p style="margin:0 0 10px;font-size:13px;color:var(--text-muted);">Posted by <strong>${escapeHtml(activePost.ownerName || 'Owner')}</strong></p>
         <div class="card-actions">
           <a class="btn-call" href="tel:${escapeHtml(cleanTel)}">📞 Call Owner</a>
           <a class="btn-whatsapp" href="https://wa.me/${escapeHtml(cleanWa)}?text=${waText}" target="_blank" rel="noopener">💬 WhatsApp Owner</a>
         </div>
+        <div class="detail-stats-bar">
+          <div class="engage-actions">
+            <button type="button" id="btnDetailLike" class="engage-btn ${activePost.isLiked ? 'liked' : ''}">
+              ${activePost.isLiked ? '❤️' : '🤍'} <span id="detailLikesCount">${formatCompactCount(likesCount)}</span> Likes
+            </button>
+            <span class="engage-btn" style="cursor:default;">
+              💬 <span id="detailCommentsCount">${formatCompactCount(comments.length)}</span> Comments
+            </span>
+          </div>
+          <span class="engage-views">👁️ ${formatCompactCount(viewsCount)} ${viewsCount === 1 ? 'view' : 'views'}</span>
+        </div>
+        <div class="comments-section" id="detailCommentsSection">
+          <h4>Comments (<span id="detailCommentsHeaderCount">${comments.length}</span>)</h4>
+          <form id="detailCommentForm" class="comment-form">
+            <input type="text" id="detailCommentInput" class="comment-input" placeholder="Write a comment or question…" maxlength="400" required />
+            <button type="submit" class="comment-send-btn">Post</button>
+          </form>
+          <div id="detailCommentsList" class="comments-list">
+            ${renderCommentsListHtml(comments)}
+          </div>
+        </div>
       `
     );
+
+    const likeBtn = body.querySelector('#btnDetailLike');
+    likeBtn?.addEventListener('click', () => {
+      const updated = toggleLikePost(activePost.id);
+      if (!updated) return;
+      likeBtn.classList.toggle('liked', Boolean(updated.isLiked));
+      likeBtn.innerHTML = `${updated.isLiked ? '❤️' : '🤍'} <span id="detailLikesCount">${formatCompactCount(updated.likesCount)}</span> Likes`;
+    });
+
+    const commentForm = body.querySelector('#detailCommentForm');
+    const commentInput = body.querySelector('#detailCommentInput');
+    const commentsList = body.querySelector('#detailCommentsList');
+    commentForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const updated = addCommentToPost(activePost.id, commentInput.value);
+      if (!updated) return;
+      commentInput.value = '';
+      commentsList.innerHTML = renderCommentsListHtml(updated.comments);
+      body.querySelector('#detailCommentsCount').textContent = formatCompactCount(updated.comments.length);
+      body.querySelector('#detailCommentsHeaderCount').textContent = String(updated.comments.length);
+      showToast('Comment posted!');
+    });
+
+    if (focusComments && commentInput) {
+      setTimeout(() => {
+        body.querySelector('#detailCommentsSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        commentInput.focus();
+      }, 90);
+    }
   }
 
   // --- Post Form Helpers ---
@@ -1095,6 +1280,21 @@
     document.getElementById('btnEmptyReset').addEventListener('click', resetAllFilters);
 
     document.getElementById('postsGrid').addEventListener('click', (e) => {
+      const likeBtn = e.target.closest('[data-like-id]');
+      if (likeBtn) {
+        e.stopPropagation();
+        toggleLikePost(likeBtn.dataset.likeId);
+        return;
+      }
+
+      const commentBtn = e.target.closest('[data-comment-id]');
+      if (commentBtn) {
+        e.stopPropagation();
+        const post = state.posts.find((p) => p.id === commentBtn.dataset.commentId);
+        if (post) openPostDetailModal(post, true);
+        return;
+      }
+
       const searchBtn = e.target.closest('[data-quick-city]');
       if (searchBtn) {
         e.stopPropagation();
@@ -1112,7 +1312,7 @@
       const card = e.target.closest('[data-post-id]');
       if (card) {
         const post = state.posts.find((p) => p.id === card.dataset.postId);
-        if (post) openPostDetailModal(post);
+        if (post) openPostDetailModal(post, false);
       }
     });
 
@@ -1230,8 +1430,9 @@
         ? state.posts.findIndex((p) => p.id === state.form.editingPostId)
         : -1;
 
+      const existing = existingIdx >= 0 ? state.posts[existingIdx] : null;
       const record = {
-        id: existingIdx >= 0 ? state.posts[existingIdx].id : `post-${Date.now()}`,
+        id: existing ? existing.id : `post-${Date.now()}`,
         title,
         propertyType: state.form.propertyType,
         country: state.form.countryName,
@@ -1249,6 +1450,10 @@
         latitude: state.form.latitude,
         longitude: state.form.longitude,
         isMine: true,
+        viewsCount: existing ? Number(existing.viewsCount) || 0 : 0,
+        likesCount: existing ? Number(existing.likesCount) || 0 : 0,
+        isLiked: existing ? Boolean(existing.isLiked) : false,
+        comments: existing && Array.isArray(existing.comments) ? existing.comments : [],
         updatedAt: Date.now()
       };
 
@@ -1414,13 +1619,27 @@
       });
     }
 
-    ['btnDownloadApkTop', 'btnDownloadApkBanner', 'btnDownloadApkHero', 'btnDownloadApkProfile'].forEach((id) => {
+    ['btnDownloadApkTop', 'btnDownloadApkProfile'].forEach((id) => {
       document.getElementById(id)?.addEventListener('click', handleDownloadApkClick);
     });
 
-    document.getElementById('btnDismissApkBanner')?.addEventListener('click', () => {
-      document.getElementById('apkPromoBanner')?.classList.add('hidden');
-    });
+    function removeNetlifyPreviewBadge() {
+      document
+        .querySelectorAll('netlify-deploy-preview, [data-netlify-deploy-preview], #__netlify-drawer, #netlify-deploy-preview')
+        .forEach((el) => el.remove());
+      document.querySelectorAll('a, div, aside').forEach((el) => {
+        if (el.children.length <= 4 && /powered by netlify/i.test(el.textContent || '')) {
+          const style = window.getComputedStyle(el);
+          if (style.position === 'fixed') el.remove();
+        }
+      });
+    }
+    removeNetlifyPreviewBadge();
+    if ('MutationObserver' in window) {
+      const mo = new MutationObserver(removeNetlifyPreviewBadge);
+      mo.observe(document.body, { childList: true });
+      setTimeout(() => mo.disconnect(), 8000);
+    }
 
     // PWA Install Prompt
     window.addEventListener('beforeinstallprompt', (e) => {

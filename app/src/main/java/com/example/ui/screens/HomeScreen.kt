@@ -86,7 +86,6 @@ import com.example.data.model.PropertyPost
 import com.example.data.model.PropertyType
 import com.example.ui.components.CityPickerModalSheet
 import com.example.ui.components.CountryPickerModalSheet
-import com.example.ui.components.PropertyDetailBottomSheet
 import com.example.ui.components.PropertyPostCard
 import com.example.ui.theme.AreaBlack
 import com.example.ui.theme.CityGreen
@@ -116,6 +115,8 @@ fun HomeScreen(
     onDetectLiveLocation: () -> Unit,
     onRefreshAutoLocality: () -> Unit,
     onOpenPostForm: () -> Unit,
+    onOpenPostDetail: (Long) -> Unit,
+    onToggleLike: (PropertyPost) -> Unit,
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -126,7 +127,6 @@ fun HomeScreen(
     var showCountrySheet by remember { mutableStateOf(false) }
     var showCitySheet by remember { mutableStateOf(false) }
     var showSortMenu by remember { mutableStateOf(false) }
-    var selectedPostForDetail by remember { mutableStateOf<PropertyPost?>(null) }
 
     val heroImageRequest = remember(context) {
         ImageRequest.Builder(context)
@@ -657,7 +657,7 @@ fun HomeScreen(
                         detectedLocality.city.isNotBlank() &&
                             post.city.equals(detectedLocality.city, ignoreCase = true)
                     }
-                    val onCardClick = remember(post.id) { { selectedPostForDetail = post } }
+                    val onCardClick = remember(post.id) { { onOpenPostDetail(post.id) } }
                     val onSearchClick = remember(post.id, post.city) {
                         {
                             onQuickSearchLocation(post.city)
@@ -679,12 +679,17 @@ fun HomeScreen(
                             )
                         }
                     }
+                    val onLikeClick = remember(post.id, post.isLiked) {
+                        { onToggleLike(post) }
+                    }
                     PropertyPostCard(
                         post = post,
                         onCardClick = onCardClick,
                         onSearchLocationClick = onSearchClick,
                         onCallClick = onCallClick,
                         onWhatsAppClick = onWhatsAppClick,
+                        onLikeClick = onLikeClick,
+                        onCommentClick = onCardClick,
                         isLocalCity = isInDetectedCity,
                         showOwnerControls = false
                     )
@@ -713,23 +718,6 @@ fun HomeScreen(
             allowAllOption = true,
             onSelectCity = { onCityFilterChange(it) },
             onDismiss = { showCitySheet = false }
-        )
-    }
-
-    selectedPostForDetail?.let { detailPost ->
-        PropertyDetailBottomSheet(
-            post = detailPost,
-            onCallClick = { ContactIntentHelper.dialPhone(context, detailPost.phoneNumber) },
-            onWhatsAppClick = {
-                ContactIntentHelper.openWhatsApp(
-                    context = context,
-                    rawWhatsApp = detailPost.whatsappNumber,
-                    propertyTitle = detailPost.title,
-                    city = detailPost.city,
-                    area = detailPost.area
-                )
-            },
-            onDismiss = { selectedPostForDetail = null }
         )
     }
 }

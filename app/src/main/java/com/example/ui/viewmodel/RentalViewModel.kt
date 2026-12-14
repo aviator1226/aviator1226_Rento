@@ -12,6 +12,7 @@ import com.example.data.location.CountryInfo
 import com.example.data.location.LiveLocationHelper
 import com.example.data.location.LocationSource
 import com.example.data.location.WorldLocationRepository
+import com.example.data.model.PostComment
 import com.example.data.model.PropertyPost
 import com.example.data.model.PropertyType
 import com.example.data.model.UserProfile
@@ -20,6 +21,7 @@ import com.example.util.ImageStorageHelper
 import java.text.NumberFormat
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -28,6 +30,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -118,6 +122,22 @@ class RentalViewModel(
     private var refreshLocalityJob: Job? = null
     private var homeLiveLocationJob: Job? = null
     private var formLiveLocationJob: Job? = null
+
+    private val _activeDetailPostId = MutableStateFlow<Long?>(null)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val activeDetailPost: StateFlow<PropertyPost?> = _activeDetailPostId
+        .flatMapLatest { postId ->
+            if (postId == null) flowOf(null) else repository.observePostById(postId)
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), null)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val activePostComments: StateFlow<List<PostComment>> = _activeDetailPostId
+        .flatMapLatest { postId ->
+            if (postId == null) flowOf(emptyList()) else repository.observeCommentsForPost(postId)
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyList())
 
     val filteredPosts: StateFlow<List<PropertyPost>> = combine(
         repository.allPosts,
@@ -569,6 +589,10 @@ class RentalViewModel(
                 latitude = s.latitude,
                 longitude = s.longitude,
                 isMine = true,
+                viewsCount = existing?.viewsCount ?: 0,
+                likesCount = existing?.likesCount ?: 0,
+                isLiked = existing?.isLiked ?: false,
+                commentsCount = existing?.commentsCount ?: 0,
                 createdAt = existing?.createdAt ?: System.currentTimeMillis(),
                 updatedAt = System.currentTimeMillis()
             )
@@ -580,9 +604,44 @@ class RentalViewModel(
         }
     }
 
+    fun openPostDetail(postId: Long) {
+        _activeDetailPostId.value = postId
+        viewModelScope.launch {
+            repository.incrementViews(postId)
+        }
+    }
+
+    fun closePostDetail() {
+        _activeDetailPostId.value = null
+    }
+
+    fun toggleLike(post: PropertyPost) {
+        viewModelScope.launch {
+            repository.toggleLike(post.id, post.isLiked)
+        }
+    }
+
+    fun addComment(postId: Long, text: String) {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return
+        viewModelScope.launch {
+            val insertedId = repository.addComment(
+                postId = postId,
+                authorName = profile.value.fullName,
+                text = trimmed
+            )
+            if (insertedId != null) {
+                _uiMessage.value = "Comment posted!"
+            }
+        }
+    }
+
     fun deletePost(postId: Long) {
         viewModelScope.launch {
             repository.deletePost(postId)
+            if (_activeDetailPostId.value == postId) {
+                _activeDetailPostId.value = null
+            }
             _uiMessage.value = "Post deleted."
         }
     }
@@ -616,6 +675,14 @@ class RentalViewModel(
         fun formatPrice(amount: Double, currencyCode: String, currencySymbol: String): String {
             val formatted = NumberFormat.getNumberInstance(Locale.US).format(amount.toLong())
             return "$currencyCode $currencySymbol$formatted"
+        }
+
+        fun formatCompactCount(count: Int): String {
+            return when {
+                count >= 1_000_000 -> String.format(Locale.US, "%.1fM", count / 1_000_000.0).replace(".0M", "M")
+                count >= 1_000 -> String.format(Locale.US, "%.1fK", count / 1_000.0).replace(".0K", "K")
+                else -> count.toString()
+            }
         }
 
         private data class RankedPost(

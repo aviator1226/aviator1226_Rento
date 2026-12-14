@@ -172,49 +172,43 @@ button, a, input, textarea, [role="button"] {
 .topbar-inner {
   max-width: 1180px;
   margin: 0 auto;
-  padding: 10px 16px;
+  padding: 9px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
 }
 
 .brand-lockup {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   background: none;
   border: none;
-  padding: 4px;
+  padding: 2px;
   cursor: pointer;
+  min-width: 0;
 }
 
 .brand-avatar {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
   object-fit: cover;
+  flex-shrink: 0;
 }
 
 .brand-wordmark {
   font-family: 'Outfit', sans-serif;
   font-weight: 800;
-  font-size: 26px;
-  letter-spacing: 2px;
+  font-size: 24px;
+  letter-spacing: 1.5px;
   color: var(--emerald-primary);
+  white-space: nowrap;
 }
 
 .brand-wordmark .gold-o {
   color: #D97706;
-}
-
-.brand-pill {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--emerald-primary);
-  background: var(--emerald-container);
-  padding: 4px 8px;
-  border-radius: 8px;
 }
 
 .desktop-nav {
@@ -241,86 +235,41 @@ button, a, input, textarea, [role="button"] {
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .btn-install {
   background: #FEF3C7;
   color: #92400E;
   border: 1px solid #F59E0B;
-  padding: 8px 12px;
-  border-radius: 11px;
+  padding: 7px 10px;
+  border-radius: 999px;
   font-weight: 700;
-  font-size: 13px;
+  font-size: 12px;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
 }
 
 .btn-apk-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   background: #FBBF24;
   color: #111827;
   border: none;
   padding: 8px 12px;
-  border-radius: 11px;
+  border-radius: 999px;
   font-weight: 800;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.apk-promo-banner {
-  background: linear-gradient(90deg, #042615 0%, #0D6E3E 100%);
-  color: #FFFFFF;
-  border: 1px solid rgba(251, 191, 36, 0.55);
-  border-radius: 18px;
-  padding: 12px 14px;
-  margin-bottom: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.apk-promo-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  flex: 1;
-}
-
-.apk-promo-icon {
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  object-fit: cover;
-  border: 2px solid #FBBF24;
+  font-size: 12.5px;
+  white-space: nowrap;
   flex-shrink: 0;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(251, 191, 36, 0.35);
 }
 
-.apk-promo-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.apk-promo-text strong {
-  font-size: 14px;
-  color: #FEF3C7;
-}
-
-.apk-promo-text span {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.86);
-}
-
-.apk-promo-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.apk-btn-gold,
-.hero-btn-gold {
+.apk-btn-gold {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -331,38 +280,48 @@ button, a, input, textarea, [role="button"] {
   padding: 10px 14px;
   font-weight: 800;
   font-size: 13.5px;
+  white-space: nowrap;
   cursor: pointer;
   text-decoration: none;
 }
 
-.apk-dismiss-btn {
-  background: rgba(255, 255, 255, 0.16);
-  color: #FFFFFF;
-  border: none;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
+/* Mobile Navigation Strip (inside sticky header so bottom widgets never cover it) */
+.mobile-tab-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 6px 12px 9px;
+  border-top: 1px solid #F1F5F9;
+  background: #FFFFFF;
+}
+
+.mobile-tab-btn {
+  border: 1px solid transparent;
+  background: #F8FAFC;
+  border-radius: 11px;
+  padding: 8px 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 13px;
   font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.btn-post-cta {
-  display: none;
-  background: var(--dukan-accent);
-  color: #fff;
-  border: none;
-  padding: 10px 16px;
-  border-radius: 12px;
-  font-weight: 700;
-  font-size: 14px;
-  cursor: pointer;
+.mobile-tab-btn.active {
+  background: var(--emerald-container);
+  color: var(--emerald-primary);
+  border-color: rgba(13, 110, 62, 0.25);
 }
 
 /* Main Shell */
 .app-shell {
   max-width: 1180px;
   margin: 0 auto;
-  padding: 14px 16px 88px;
+  padding: 14px 16px 36px;
 }
 
 .view {
@@ -884,6 +843,55 @@ button, a, input, textarea, [role="button"] {
   color: #FFFFFF;
 }
 
+/* Post Card Engagement Footer (Like, Comment, Views) */
+.card-engagement {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid #E2E8F0;
+}
+
+.engage-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.engage-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid #E2E8F0;
+  background: #F8FAFC;
+  color: #334155;
+  border-radius: 999px;
+  padding: 6px 11px;
+  min-height: 36px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.engage-btn.liked {
+  background: #FEE2E2;
+  border-color: #FCA5A5;
+  color: #DC2626;
+}
+
+.engage-views {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
 /* Forms & Profile */
 .form-card {
   background: var(--surface);
@@ -1273,35 +1281,14 @@ button, a, input, textarea, [role="button"] {
   margin-bottom: 8px;
 }
 
-/* Bottom Navigation (Mobile) */
-.bottom-nav {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 50;
-  background: #FFFFFF;
-  border-top: 1px solid var(--border);
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-}
-
-.bottom-nav-btn {
-  border: none;
-  background: transparent;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 6px;
-  color: var(--text-muted);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.bottom-nav-btn.active {
-  color: var(--emerald-primary);
+/* Suppress any injected preview watermark badges if present in DOM */
+netlify-deploy-preview,
+[data-netlify-deploy-preview],
+#__netlify-drawer,
+#netlify-deploy-preview {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
 
 /* Modal Sheet */
@@ -1402,11 +1389,109 @@ button, a, input, textarea, [role="button"] {
   border-radius: 16px;
 }
 
+/* Detail Engagement & Comments */
+.detail-stats-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 14px 0 6px;
+  padding: 10px 12px;
+  background: #F8FAFC;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.comments-section {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.comments-section h4 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  color: var(--area-black);
+}
+
+.comment-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.comment-input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid #CBD5E1;
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.comment-input:focus {
+  outline: none;
+  border-color: var(--emerald-primary);
+}
+
+.comment-send-btn {
+  border: none;
+  background: var(--emerald-primary);
+  color: #FFFFFF;
+  border-radius: 12px;
+  padding: 0 16px;
+  font-weight: 800;
+  font-size: 13.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.comments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.comment-item {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.comment-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.comment-meta strong {
+  font-size: 13px;
+  color: var(--emerald-primary);
+}
+
+.comment-meta span {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.comment-text {
+  margin: 0;
+  font-size: 13.5px;
+  color: #1E293B;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
 /* Toast */
 .toast {
   position: fixed;
   left: 50%;
-  bottom: 82px;
+  bottom: 24px;
   transform: translateX(-50%);
   z-index: 95;
   background: #0F172A;
@@ -1426,11 +1511,7 @@ button, a, input, textarea, [role="button"] {
     display: flex;
   }
 
-  .btn-post-cta {
-    display: inline-flex;
-  }
-
-  .bottom-nav {
+  .mobile-tab-bar {
     display: none;
   }
 

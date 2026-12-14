@@ -48,6 +48,10 @@ data class PropertyPost(
   val latitude: Double? = null,
   val longitude: Double? = null,
   val isMine: Boolean = true,
+  val viewsCount: Int = 0,
+  val likesCount: Int = 0,
+  val isLiked: Boolean = false,
+  val commentsCount: Int = 0,
   val createdAt: Long = System.currentTimeMillis(),
   val updatedAt: Long = System.currentTimeMillis(),
 ) {

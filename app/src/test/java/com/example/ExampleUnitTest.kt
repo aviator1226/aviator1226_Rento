@@ -141,5 +141,13 @@ class ExampleUnitTest {
         assertEquals("PK", parsed?.countryIso)
         assertEquals(LocationSource.NETWORK, parsed?.source)
     }
+
+    @Test
+    fun rentalViewModel_formatsCompactEngagementCounts() {
+        assertEquals("0", RentalViewModel.formatCompactCount(0))
+        assertEquals("950", RentalViewModel.formatCompactCount(950))
+        assertEquals("1.2K", RentalViewModel.formatCompactCount(1200))
+        assertEquals("1M", RentalViewModel.formatCompactCount(1_000_000))
+    }
 }
 

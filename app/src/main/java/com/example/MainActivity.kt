@@ -83,6 +83,7 @@ import coil.Coil
 import coil.ImageLoader
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
+import com.example.ui.components.PropertyDetailBottomSheet
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.PostFormScreen
 import com.example.ui.screens.ProfileScreen
@@ -91,6 +92,7 @@ import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.OutfitFontFamily
 import com.example.ui.theme.RentalHomeTheme
 import com.example.ui.viewmodel.RentalViewModel
+import com.example.util.ContactIntentHelper
 import kotlinx.coroutines.delay
 
 enum class RentalDestination(
@@ -146,6 +148,8 @@ fun RentalHomeApp() {
     val postFormState by viewModel.postFormState.collectAsStateWithLifecycle()
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     val myPosts by viewModel.myPosts.collectAsStateWithLifecycle()
+    val activeDetailPost by viewModel.activeDetailPost.collectAsStateWithLifecycle()
+    val activePostComments by viewModel.activePostComments.collectAsStateWithLifecycle()
     val uiMessage by viewModel.uiMessage.collectAsStateWithLifecycle()
 
     var currentDestination by rememberSaveable { mutableStateOf(RentalDestination.HOME) }
@@ -267,6 +271,8 @@ fun RentalHomeApp() {
                                 viewModel.resetPostFormForNew()
                                 currentDestination = RentalDestination.POST
                             },
+                            onOpenPostDetail = viewModel::openPostDetail,
+                            onToggleLike = viewModel::toggleLike,
                             onShowMessage = viewModel::showMessage
                         )
 
@@ -309,6 +315,8 @@ fun RentalHomeApp() {
                                 currentDestination = RentalDestination.POST
                             },
                             onDeletePost = viewModel::deletePost,
+                            onOpenPostDetail = viewModel::openPostDetail,
+                            onToggleLike = viewModel::toggleLike,
                             onQuickSearchLocation = { term ->
                                 viewModel.quickSearchCityOrArea(term)
                                 currentDestination = RentalDestination.HOME
@@ -317,6 +325,26 @@ fun RentalHomeApp() {
                     }
                 }
             }
+        }
+
+        activeDetailPost?.let { detailPost ->
+            PropertyDetailBottomSheet(
+                post = detailPost,
+                comments = activePostComments,
+                onLikeClick = { viewModel.toggleLike(detailPost) },
+                onAddComment = { commentText -> viewModel.addComment(detailPost.id, commentText) },
+                onCallClick = { ContactIntentHelper.dialPhone(context, detailPost.phoneNumber) },
+                onWhatsAppClick = {
+                    ContactIntentHelper.openWhatsApp(
+                        context = context,
+                        rawWhatsApp = detailPost.whatsappNumber,
+                        propertyTitle = detailPost.title,
+                        city = detailPost.city,
+                        area = detailPost.area
+                    )
+                },
+                onDismiss = viewModel::closePostDetail
+            )
         }
 
         var showSplash by rememberSaveable { mutableStateOf(true) }

@@ -7,11 +7,12 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.data.model.PaymentTransaction
+import com.example.data.model.PostComment
 import com.example.data.model.PropertyPost
 
 @Database(
-  entities = [PropertyPost::class, PaymentTransaction::class],
-  version = 2,
+  entities = [PropertyPost::class, PaymentTransaction::class, PostComment::class],
+  version = 3,
   exportSchema = false,
 )
 abstract class RentalDatabase : RoomDatabase() {
@@ -41,6 +42,30 @@ abstract class RentalDatabase : RoomDatabase() {
         }
       }
 
+    private val MIGRATION_2_3 =
+      object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+          db.execSQL(
+            "ALTER TABLE `property_posts` ADD COLUMN `viewsCount` INTEGER NOT NULL DEFAULT 0"
+          )
+          db.execSQL(
+            "ALTER TABLE `property_posts` ADD COLUMN `likesCount` INTEGER NOT NULL DEFAULT 0"
+          )
+          db.execSQL(
+            "ALTER TABLE `property_posts` ADD COLUMN `isLiked` INTEGER NOT NULL DEFAULT 0"
+          )
+          db.execSQL(
+            "ALTER TABLE `property_posts` ADD COLUMN `commentsCount` INTEGER NOT NULL DEFAULT 0"
+          )
+          db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `post_comments` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `postId` INTEGER NOT NULL, `authorName` TEXT NOT NULL, `text` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, FOREIGN KEY(`postId`) REFERENCES `property_posts`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE)"
+          )
+          db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_post_comments_postId_createdAt` ON `post_comments` (`postId`, `createdAt`)"
+          )
+        }
+      }
+
     fun getInstance(context: Context): RentalDatabase {
       return INSTANCE
         ?: synchronized(this) {
@@ -50,7 +75,7 @@ abstract class RentalDatabase : RoomDatabase() {
                 RentalDatabase::class.java,
                 "rental_home_db",
               )
-              .addMigrations(MIGRATION_1_2)
+              .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
               .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
               .fallbackToDestructiveMigration(dropAllTables = true)
               .build()

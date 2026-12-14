@@ -64,7 +64,6 @@ import com.example.data.location.CountryInfo
 import com.example.data.model.PropertyPost
 import com.example.data.model.UserProfile
 import com.example.ui.components.CountryPickerModalSheet
-import com.example.ui.components.PropertyDetailBottomSheet
 import com.example.ui.components.PropertyPostCard
 import com.example.ui.theme.AreaBlack
 import com.example.ui.theme.CityGreen
@@ -83,6 +82,8 @@ fun ProfileScreen(
     onSaveProfileDetails: (UserProfile) -> Unit,
     onEditPost: (PropertyPost) -> Unit,
     onDeletePost: (Long) -> Unit,
+    onOpenPostDetail: (Long) -> Unit,
+    onToggleLike: (PropertyPost) -> Unit,
     onQuickSearchLocation: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -90,7 +91,6 @@ fun ProfileScreen(
     var isEditingProfile by remember { mutableStateOf(false) }
     var showCountryPicker by remember { mutableStateOf(false) }
     var postPendingDelete by remember { mutableStateOf<PropertyPost?>(null) }
-    var detailPost by remember { mutableStateOf<PropertyPost?>(null) }
 
     var fullName by remember(profile.fullName) { mutableStateOf(profile.fullName) }
     var phone by remember(profile.phone) { mutableStateOf(profile.phone) }
@@ -461,7 +461,7 @@ fun ProfileScreen(
                     key = { "my_post_${it.id}" },
                     contentType = { "my_post_card" }
                 ) { post ->
-                    val onCardClick = remember(post.id) { { detailPost = post } }
+                    val onCardClick = remember(post.id) { { onOpenPostDetail(post.id) } }
                     val onSearchClick = remember(post.id, post.city) { { onQuickSearchLocation(post.city) } }
                     val onCallClick = remember(post.id, post.phoneNumber) {
                         { ContactIntentHelper.dialPhone(context, post.phoneNumber) }
@@ -477,6 +477,9 @@ fun ProfileScreen(
                             )
                         }
                     }
+                    val onLikeClick = remember(post.id, post.isLiked) {
+                        { onToggleLike(post) }
+                    }
                     val onEdit = remember(post.id) { { onEditPost(post) } }
                     val onDelete = remember(post.id) { { postPendingDelete = post } }
                     PropertyPostCard(
@@ -485,6 +488,8 @@ fun ProfileScreen(
                         onSearchLocationClick = onSearchClick,
                         onCallClick = onCallClick,
                         onWhatsAppClick = onWhatsAppClick,
+                        onLikeClick = onLikeClick,
+                        onCommentClick = onCardClick,
                         showOwnerControls = true,
                         onEditClick = onEdit,
                         onDeleteClick = onDelete
@@ -540,23 +545,6 @@ fun ProfileScreen(
                     Text("No", fontWeight = FontWeight.Bold)
                 }
             }
-        )
-    }
-
-    detailPost?.let { post ->
-        PropertyDetailBottomSheet(
-            post = post,
-            onCallClick = { ContactIntentHelper.dialPhone(context, post.phoneNumber) },
-            onWhatsAppClick = {
-                ContactIntentHelper.openWhatsApp(
-                    context,
-                    post.whatsappNumber,
-                    post.title,
-                    post.city,
-                    post.area
-                )
-            },
-            onDismiss = { detailPost = null }
         )
     }
 }
