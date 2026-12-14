@@ -5,14 +5,31 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddBox
 import androidx.compose.material.icons.outlined.Home
@@ -31,6 +48,7 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,21 +57,41 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.Coil
+import coil.ImageLoader
+import coil.disk.DiskCache
+import coil.memory.MemoryCache
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.PostFormScreen
 import com.example.ui.screens.ProfileScreen
 import com.example.ui.theme.EmeraldContainer
 import com.example.ui.theme.EmeraldPrimary
+import com.example.ui.theme.OutfitFontFamily
 import com.example.ui.theme.RentalHomeTheme
 import com.example.ui.viewmodel.RentalViewModel
+import kotlinx.coroutines.delay
 
 enum class RentalDestination(
     val label: String,
@@ -69,6 +107,24 @@ enum class RentalDestination(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Coil.setImageLoader(
+            ImageLoader.Builder(applicationContext)
+                .memoryCache {
+                    MemoryCache.Builder(applicationContext)
+                        .maxSizePercent(0.25)
+                        .build()
+                }
+                .diskCache {
+                    DiskCache.Builder()
+                        .directory(applicationContext.cacheDir.resolve("rento_image_cache"))
+                        .maxSizeBytes(120L * 1024L * 1024L)
+                        .build()
+                }
+                .allowRgb565(true)
+                .crossfade(false)
+                .respectCacheHeaders(false)
+                .build()
+        )
         enableEdgeToEdge()
         setContent {
             RentalHomeTheme {
@@ -261,6 +317,156 @@ fun RentalHomeApp() {
                     }
                 }
             }
+        }
+
+        var showSplash by rememberSaveable { mutableStateOf(true) }
+        LaunchedEffect(Unit) {
+            if (showSplash) {
+                delay(850L)
+                showSplash = false
+            }
+        }
+
+        AnimatedVisibility(
+            visible = showSplash,
+            exit = fadeOut(animationSpec = tween(durationMillis = 320)),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            RentoSplashOverlay()
+        }
+    }
+}
+
+@Composable
+private fun RentoSplashOverlay() {
+    val logoScale = remember { Animatable(0.84f) }
+    val barWidthProgress = remember { Animatable(0f) }
+
+    LaunchedEffect(Unit) {
+        logoScale.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 460, easing = FastOutSlowInEasing)
+        )
+        barWidthProgress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing)
+        )
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color(0xFF031E11),
+                        Color(0xFF084225),
+                        Color(0xFF0D6E3E)
+                    )
+                )
+            )
+            .testTag("rento_splash_screen"),
+        contentAlignment = Alignment.Center
+    ) {
+        // Subtle radial glow halo behind emblem
+        Box(
+            modifier = Modifier
+                .size(280.dp)
+                .clip(CircleShape)
+                .background(
+                    Brush.radialGradient(
+                        listOf(
+                            Color(0x33FBBF24),
+                            Color(0x224ADE80),
+                            Color.Transparent
+                        )
+                    )
+                )
+        )
+
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier
+                .scale(logoScale.value)
+                .padding(horizontal = 24.dp)
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = Color(0xFF062E1A),
+                border = BorderStroke(3.dp, Color(0xFFFBBF24)),
+                shadowElevation = 16.dp,
+                modifier = Modifier.size(108.dp)
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_rental_logo),
+                    contentDescription = "Rento emblem",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape)
+                )
+            }
+
+            Spacer(Modifier.height(20.dp))
+
+            Text(
+                text = buildAnnotatedString {
+                    withStyle(SpanStyle(color = Color.White)) { append("RENT") }
+                    withStyle(SpanStyle(color = Color(0xFFFBBF24))) { append("O") }
+                },
+                style = TextStyle(
+                    fontFamily = OutfitFontFamily,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 54.sp,
+                    letterSpacing = 5.sp,
+                    shadow = Shadow(
+                        color = Color(0x99000000),
+                        offset = Offset(0f, 6f),
+                        blurRadius = 14f
+                    )
+                )
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            Box(
+                modifier = Modifier
+                    .width((120f * barWidthProgress.value.coerceAtLeast(0.25f)).dp)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color(0xFFFBBF24), Color(0xFF4ADE80))
+                        )
+                    )
+            )
+
+            Spacer(Modifier.height(14.dp))
+
+            Surface(
+                color = Color(0x2EFBBF24),
+                shape = RoundedCornerShape(999.dp),
+                border = BorderStroke(1.dp, Color(0x99FBBF24))
+            ) {
+                Text(
+                    text = "RENTAL HUB • ZERO COMMISSION",
+                    color = Color(0xFFFEF3C7),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 1.4.sp,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                )
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            Text(
+                text = "Mkan • Apartments • Dukan",
+                color = Color.White.copy(alpha = 0.88f),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }

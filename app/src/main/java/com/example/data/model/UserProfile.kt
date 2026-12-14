@@ -1,5 +1,8 @@
 package com.example.data.model
 
+import androidx.compose.runtime.Immutable
+
+@Immutable
 data class UserProfile(
   val fullName: String = "Rento User",
   val phone: String = "",

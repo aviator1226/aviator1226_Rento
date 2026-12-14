@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import coil.size.Precision
 import com.example.R
 import com.example.data.model.PropertyPost
 import com.example.data.model.PropertyType
@@ -114,6 +115,8 @@ fun PropertyPostCard(
         ImageRequest.Builder(context)
             .data(model)
             .size(720, 420)
+            .precision(Precision.INEXACT)
+            .allowRgb565(true)
             .crossfade(false)
             .allowHardware(true)
             .build()

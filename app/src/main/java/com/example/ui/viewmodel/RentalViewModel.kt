@@ -2,6 +2,7 @@ package com.example.ui.viewmodel
 
 import android.content.Context
 import android.net.Uri
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -19,11 +20,13 @@ import com.example.util.ImageStorageHelper
 import java.text.NumberFormat
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
@@ -36,6 +39,7 @@ enum class SortOrder(val label: String) {
     PRICE_HIGH_LOW("Price: High to Low")
 }
 
+@Immutable
 data class DeviceLocality(
     val countryName: String = "",
     val countryIso: String = "",
@@ -48,6 +52,7 @@ data class DeviceLocality(
     val isReady: Boolean = false
 )
 
+@Immutable
 data class FilterState(
     val searchQuery: String = "",
     val propertyType: PropertyType? = null,
@@ -56,6 +61,7 @@ data class FilterState(
     val sortOrder: SortOrder = SortOrder.RELEVANCE_NEWEST
 )
 
+@Immutable
 data class PostFormState(
     val editingPostId: Long? = null,
     val title: String = "",
@@ -109,6 +115,10 @@ class RentalViewModel(
     val myPosts: StateFlow<List<PropertyPost>> = repository.myPosts
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyList())
 
+    private var refreshLocalityJob: Job? = null
+    private var homeLiveLocationJob: Job? = null
+    private var formLiveLocationJob: Job? = null
+
     val filteredPosts: StateFlow<List<PropertyPost>> = combine(
         repository.allPosts,
         _filterState,
@@ -116,6 +126,7 @@ class RentalViewModel(
     ) { posts, filter, locality ->
         rankAndFilterPosts(posts, filter, locality)
     }
+        .conflate()
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyList())
 
@@ -129,7 +140,8 @@ class RentalViewModel(
     }
 
     fun refreshDeviceLocality() {
-        viewModelScope.launch {
+        refreshLocalityJob?.cancel()
+        refreshLocalityJob = viewModelScope.launch {
             val list = _countries.value.ifEmpty { locationRepository.getCountries() }
             detectAndApplyDeviceLocality(list)
         }
@@ -299,7 +311,8 @@ class RentalViewModel(
     }
 
     fun detectLiveLocationForHomeFilter() {
-        viewModelScope.launch {
+        homeLiveLocationJob?.cancel()
+        homeLiveLocationJob = viewModelScope.launch {
             val result = liveLocationHelper.detectCurrentLocation()
             val list = _countries.value
             if (result.isSuccess) {
@@ -457,7 +470,8 @@ class RentalViewModel(
     }
 
     fun detectLiveLocationForForm() {
-        viewModelScope.launch {
+        formLiveLocationJob?.cancel()
+        formLiveLocationJob = viewModelScope.launch {
             _postFormState.update { it.copy(isDetectingLocation = true, errorMessage = null) }
             val result = liveLocationHelper.detectCurrentLocation()
             result.onSuccess { loc ->
@@ -499,6 +513,7 @@ class RentalViewModel(
 
     fun submitPostForm(onSaved: () -> Unit) {
         val s = _postFormState.value
+        if (s.isSaving) return
         val title = s.title.trim()
         val city = s.city.trim()
         val area = s.area.trim()
@@ -603,53 +618,62 @@ class RentalViewModel(
             return "$currencyCode $currencySymbol$formatted"
         }
 
+        private data class RankedPost(
+            val post: PropertyPost,
+            val queryScore: Int,
+            val localityScore: Int
+        )
+
         fun rankAndFilterPosts(
             posts: List<PropertyPost>,
             filter: FilterState,
             locality: DeviceLocality
         ): List<PropertyPost> {
             val q = filter.searchQuery.trim()
-            val baseFiltered = posts.filter { post ->
-                val typeMatch = filter.propertyType == null ||
-                    post.typeEnum() == filter.propertyType
-                val countryMatch = filter.countryName.isNullOrBlank() ||
-                    post.country.equals(filter.countryName, ignoreCase = true)
-                val cityMatch = filter.city.isNullOrBlank() ||
-                    post.city.equals(filter.city, ignoreCase = true)
+            val hasQuery = q.isNotEmpty()
+            val filterCountry = filter.countryName?.takeIf { it.isNotBlank() }
+            val filterCity = filter.city?.takeIf { it.isNotBlank() }
+            val useLocalityRanking = filter.sortOrder == SortOrder.RELEVANCE_NEWEST
 
-                val queryMatch = if (q.isEmpty()) {
-                    true
+            // Single O(N) pass for filtering + score precomputation so sorting never recalculates Haversine/strings
+            val candidates = ArrayList<RankedPost>(posts.size)
+            for (post in posts) {
+                if (filter.propertyType != null && post.typeEnum() != filter.propertyType) continue
+                if (filterCountry != null && !post.country.equals(filterCountry, ignoreCase = true)) continue
+                if (filterCity != null && !post.city.equals(filterCity, ignoreCase = true)) continue
+
+                val qScore = if (hasQuery) {
+                    val s = queryRelevanceScore(post, q)
+                    if (s == 0 && !post.description.contains(q, ignoreCase = true) && !post.propertyType.contains(q, ignoreCase = true)) {
+                        continue
+                    }
+                    s
                 } else {
-                    post.city.contains(q, ignoreCase = true) ||
-                        post.area.contains(q, ignoreCase = true) ||
-                        post.title.contains(q, ignoreCase = true) ||
-                        post.country.contains(q, ignoreCase = true) ||
-                        post.description.contains(q, ignoreCase = true) ||
-                        post.propertyType.contains(q, ignoreCase = true)
+                    0
                 }
-                typeMatch && countryMatch && cityMatch && queryMatch
+
+                val lScore = if (useLocalityRanking) deviceLocalityScore(post, locality) else 0
+                candidates.add(RankedPost(post, qScore, lScore))
             }
 
-            return baseFiltered.sortedWith(
-                Comparator { a, b ->
-                    if (q.isNotEmpty()) {
-                        val searchA = queryRelevanceScore(a, q)
-                        val searchB = queryRelevanceScore(b, q)
-                        if (searchA != searchB) return@Comparator searchB.compareTo(searchA)
-                    }
-
-                    when (filter.sortOrder) {
-                        SortOrder.RELEVANCE_NEWEST -> {
-                            val localA = deviceLocalityScore(a, locality)
-                            val localB = deviceLocalityScore(b, locality)
-                            if (localA != localB) return@Comparator localB.compareTo(localA)
-                            b.updatedAt.compareTo(a.updatedAt)
-                        }
-                        SortOrder.PRICE_LOW_HIGH -> a.price.compareTo(b.price)
-                        SortOrder.PRICE_HIGH_LOW -> b.price.compareTo(a.price)
-                    }
+            candidates.sortWith { a, b ->
+                if (hasQuery && a.queryScore != b.queryScore) {
+                    return@sortWith b.queryScore.compareTo(a.queryScore)
                 }
-            )
+                when (filter.sortOrder) {
+                    SortOrder.RELEVANCE_NEWEST -> {
+                        if (a.localityScore != b.localityScore) {
+                            b.localityScore.compareTo(a.localityScore)
+                        } else {
+                            b.post.updatedAt.compareTo(a.post.updatedAt)
+                        }
+                    }
+                    SortOrder.PRICE_LOW_HIGH -> a.post.price.compareTo(b.post.price)
+                    SortOrder.PRICE_HIGH_LOW -> b.post.price.compareTo(a.post.price)
+                }
+            }
+
+            return candidates.map { it.post }
         }
 
         private fun queryRelevanceScore(post: PropertyPost, query: String): Int {

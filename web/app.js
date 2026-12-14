@@ -325,39 +325,51 @@
     return pCity === userCity || pCity.includes(userCity) || userCity.includes(pCity);
   }
 
+  const FEED_BATCH_SIZE = 24;
+  let currentRankedPosts = [];
+  let renderedPostCount = 0;
+  let feedObserver = null;
+  let isSubmittingPost = false;
+
   function rankAndFilterPosts() {
     const f = state.filter;
     const q = f.searchQuery.trim().toLowerCase();
+    const filterCountry = f.countryName.trim().toLowerCase();
+    const filterCity = f.city.trim().toLowerCase();
+    const useLocality = f.sortOrder === 'RELEVANCE_NEWEST';
 
-    const filtered = state.posts.filter((post) => {
-      const typeMatch = !f.propertyType || post.propertyType === f.propertyType;
-      const countryMatch = !f.countryName || post.country.toLowerCase() === f.countryName.toLowerCase();
-      const cityMatch = !f.city || post.city.toLowerCase() === f.city.toLowerCase();
-      const queryMatch =
-        !q ||
-        post.city.toLowerCase().includes(q) ||
-        post.area.toLowerCase().includes(q) ||
-        post.title.toLowerCase().includes(q) ||
-        post.country.toLowerCase().includes(q) ||
-        (post.description || '').toLowerCase().includes(q) ||
-        post.propertyType.toLowerCase().includes(q);
-      return typeMatch && countryMatch && cityMatch && queryMatch;
-    });
+    // Single O(N) pass for filtering + score precomputation
+    const scored = [];
+    for (let i = 0; i < state.posts.length; i++) {
+      const post = state.posts[i];
+      if (f.propertyType && post.propertyType !== f.propertyType) continue;
+      if (filterCountry && (post.country || '').toLowerCase() !== filterCountry) continue;
+      if (filterCity && (post.city || '').toLowerCase() !== filterCity) continue;
 
-    return filtered.sort((a, b) => {
+      let qScore = 0;
       if (q) {
-        const sA = queryRelevanceScore(a, q);
-        const sB = queryRelevanceScore(b, q);
-        if (sA !== sB) return sB - sA;
+        qScore = queryRelevanceScore(post, q);
+        if (
+          qScore === 0 &&
+          !(post.description || '').toLowerCase().includes(q) &&
+          !(post.propertyType || '').toLowerCase().includes(q)
+        ) {
+          continue;
+        }
       }
-      if (f.sortOrder === 'PRICE_LOW_HIGH') return a.price - b.price;
-      if (f.sortOrder === 'PRICE_HIGH_LOW') return b.price - a.price;
+      const lScore = useLocality ? deviceLocalityScore(post, state.locality) : 0;
+      scored.push({ post, qScore, lScore });
+    }
 
-      const lA = deviceLocalityScore(a, state.locality);
-      const lB = deviceLocalityScore(b, state.locality);
-      if (lA !== lB) return lB - lA;
-      return (b.updatedAt || 0) - (a.updatedAt || 0);
+    scored.sort((a, b) => {
+      if (q && a.qScore !== b.qScore) return b.qScore - a.qScore;
+      if (f.sortOrder === 'PRICE_LOW_HIGH') return a.post.price - b.post.price;
+      if (f.sortOrder === 'PRICE_HIGH_LOW') return b.post.price - a.post.price;
+      if (a.lScore !== b.lScore) return b.lScore - a.lScore;
+      return (b.post.updatedAt || 0) - (a.post.updatedAt || 0);
     });
+
+    return scored.map((item) => item.post);
   }
 
   // --- Multi-Layer Auto-Locality Detection (Works GPS ON or OFF) ---
@@ -576,65 +588,85 @@
     document.getElementById('btnClearSearch').classList.toggle('hidden', !state.filter.searchQuery);
   }
 
+  function buildPostCardHtml(post) {
+    const imgs = post.images && post.images.length ? post.images : [defaultImageForType(post.propertyType)];
+    const inYourCity = isPostInUserCity(post);
+    const typeLabel = TYPE_LABELS[post.propertyType] || 'Property';
+    const typeIcon = TYPE_ICONS[post.propertyType] || '🏠';
+    const cleanWa = (post.whatsappNumber || post.phoneNumber || '').replace(/[^\d]/g, '');
+    const cleanTel = (post.phoneNumber || '').replace(/\s+/g, '');
+    const waText = encodeURIComponent(
+      `Assalam-o-Alaikum, I saw your "${post.title}" (${post.area}, ${post.city}) on Rento.`
+    );
+
+    return `
+      <article class="post-card type-${escapeHtml(post.propertyType)}" data-post-id="${escapeHtml(post.id)}">
+        <div class="card-media">
+          <img src="${escapeHtml(imgs[0])}" alt="${escapeHtml(post.title)}" loading="lazy" decoding="async" />
+          <div class="card-media-scrim"></div>
+          <div class="card-badges-tl">
+            <span class="type-badge">${typeIcon} ${escapeHtml(typeLabel)}</span>
+            ${inYourCity ? '<span class="local-city-badge">In Your City</span>' : ''}
+          </div>
+          ${imgs.length > 1 ? `<span class="photo-count-badge">📷 ${imgs.length}</span>` : ''}
+          <span class="price-badge">${escapeHtml(formatPrice(post.price, post.currencyCode, post.currencySymbol))} / mo</span>
+        </div>
+        <div class="card-body">
+          <div class="card-location-row">
+            <div>
+              <div class="card-city">${escapeHtml(post.city)}</div>
+              <div class="card-area">${escapeHtml(post.area)}</div>
+              <div class="card-country">${escapeHtml(post.countryFlag || '🌍')} ${escapeHtml(post.country)}</div>
+            </div>
+            <button type="button" class="card-search-btn" data-quick-city="${escapeHtml(post.city)}" title="Search in ${escapeHtml(post.city)}">🔍</button>
+          </div>
+          <h3 class="card-title">${escapeHtml(post.title)}</h3>
+          <p class="card-desc">${escapeHtml(post.description)}</p>
+          <div class="card-actions">
+            <a class="btn-call" href="tel:${escapeHtml(cleanTel)}" onclick="event.stopPropagation()">📞 Call</a>
+            <a class="btn-whatsapp" href="https://wa.me/${escapeHtml(cleanWa)}?text=${waText}" target="_blank" rel="noopener" onclick="event.stopPropagation()">💬 WhatsApp</a>
+          </div>
+        </div>
+      </article>
+    `;
+  }
+
+  function appendNextFeedBatch() {
+    if (renderedPostCount >= currentRankedPosts.length) {
+      document.getElementById('feedSentinel')?.classList.add('hidden');
+      return;
+    }
+    const grid = document.getElementById('postsGrid');
+    const slice = currentRankedPosts.slice(renderedPostCount, renderedPostCount + FEED_BATCH_SIZE);
+    grid.insertAdjacentHTML('beforeend', slice.map(buildPostCardHtml).join(''));
+    renderedPostCount += slice.length;
+
+    const sentinel = document.getElementById('feedSentinel');
+    if (sentinel) {
+      sentinel.classList.toggle('hidden', renderedPostCount >= currentRankedPosts.length);
+    }
+  }
+
   function renderHomeFeed() {
-    const posts = rankAndFilterPosts();
+    currentRankedPosts = rankAndFilterPosts();
+    renderedPostCount = 0;
     const grid = document.getElementById('postsGrid');
     const empty = document.getElementById('emptyState');
+    const sentinel = document.getElementById('feedSentinel');
     const countText = document.getElementById('resultsCountText');
 
-    countText.textContent = `${posts.length} ${posts.length === 1 ? 'property' : 'properties'} found`;
+    countText.textContent = `${currentRankedPosts.length} ${currentRankedPosts.length === 1 ? 'property' : 'properties'} found`;
 
-    if (posts.length === 0) {
+    if (currentRankedPosts.length === 0) {
       grid.innerHTML = '';
+      sentinel?.classList.add('hidden');
       empty.classList.remove('hidden');
       return;
     }
 
     empty.classList.add('hidden');
-    grid.innerHTML = posts
-      .map((post) => {
-        const imgs = post.images && post.images.length ? post.images : [defaultImageForType(post.propertyType)];
-        const inYourCity = isPostInUserCity(post);
-        const typeLabel = TYPE_LABELS[post.propertyType] || 'Property';
-        const typeIcon = TYPE_ICONS[post.propertyType] || '🏠';
-        const cleanWa = (post.whatsappNumber || post.phoneNumber || '').replace(/[^\d]/g, '');
-        const cleanTel = (post.phoneNumber || '').replace(/\s+/g, '');
-        const waText = encodeURIComponent(
-          `Assalam-o-Alaikum, I saw your "${post.title}" (${post.area}, ${post.city}) on Rento.`
-        );
-
-        return `
-          <article class="post-card type-${escapeHtml(post.propertyType)}" data-post-id="${escapeHtml(post.id)}">
-            <div class="card-media">
-              <img src="${escapeHtml(imgs[0])}" alt="${escapeHtml(post.title)}" loading="lazy" />
-              <div class="card-media-scrim"></div>
-              <div class="card-badges-tl">
-                <span class="type-badge">${typeIcon} ${escapeHtml(typeLabel)}</span>
-                ${inYourCity ? '<span class="local-city-badge">In Your City</span>' : ''}
-              </div>
-              ${imgs.length > 1 ? `<span class="photo-count-badge">📷 ${imgs.length}</span>` : ''}
-              <span class="price-badge">${escapeHtml(formatPrice(post.price, post.currencyCode, post.currencySymbol))} / mo</span>
-            </div>
-            <div class="card-body">
-              <div class="card-location-row">
-                <div>
-                  <div class="card-city">${escapeHtml(post.city)}</div>
-                  <div class="card-area">${escapeHtml(post.area)}</div>
-                  <div class="card-country">${escapeHtml(post.countryFlag || '🌍')} ${escapeHtml(post.country)}</div>
-                </div>
-                <button type="button" class="card-search-btn" data-quick-city="${escapeHtml(post.city)}" title="Search in ${escapeHtml(post.city)}">🔍</button>
-              </div>
-              <h3 class="card-title">${escapeHtml(post.title)}</h3>
-              <p class="card-desc">${escapeHtml(post.description)}</p>
-              <div class="card-actions">
-                <a class="btn-call" href="tel:${escapeHtml(cleanTel)}" onclick="event.stopPropagation()">📞 Call</a>
-                <a class="btn-whatsapp" href="https://wa.me/${escapeHtml(cleanWa)}?text=${waText}" target="_blank" rel="noopener" onclick="event.stopPropagation()">💬 WhatsApp</a>
-              </div>
-            </div>
-          </article>
-        `;
-      })
-      .join('');
+    grid.innerHTML = '';
+    appendNextFeedBatch();
   }
 
   function renderProfileView() {
@@ -995,10 +1027,14 @@
     });
 
     const searchInput = document.getElementById('homeSearchInput');
+    let searchRaf = 0;
     searchInput.addEventListener('input', (e) => {
       state.filter.searchQuery = e.target.value;
-      renderFiltersUi();
-      renderHomeFeed();
+      cancelAnimationFrame(searchRaf);
+      searchRaf = requestAnimationFrame(() => {
+        renderFiltersUi();
+        renderHomeFeed();
+      });
     });
 
     document.getElementById('btnClearSearch').addEventListener('click', () => {
@@ -1162,6 +1198,7 @@
 
     document.getElementById('propertyForm').addEventListener('submit', (e) => {
       e.preventDefault();
+      if (isSubmittingPost) return;
       const errEl = document.getElementById('formError');
       const title = document.getElementById('postTitle').value.trim();
       const city = document.getElementById('postCity').value.trim();
@@ -1224,10 +1261,15 @@
         showToast('Property post published live on Home!');
       }
 
-      savePosts(updated);
-      resetPostForm();
-      renderHomeFeed();
-      switchView('home');
+      isSubmittingPost = true;
+      try {
+        savePosts(updated);
+        resetPostForm();
+        renderHomeFeed();
+        switchView('home');
+      } finally {
+        isSubmittingPost = false;
+      }
     });
 
     // Profile Events
@@ -1266,6 +1308,30 @@
       showToast('Profile saved!');
     });
 
+    function openDeleteConfirmModal(post) {
+      const body = openModal(
+        'Delete Rental Post?',
+        `
+          <p style="margin:0 0 18px;color:var(--text-muted);line-height:1.5;">
+            Do you want to delete <strong>"${escapeHtml(post.title)}"</strong> (${escapeHtml(post.city)}, ${escapeHtml(post.area)})?
+          </p>
+          <div class="card-actions">
+            <button type="button" id="btnDeleteNo" class="btn-outline" style="min-height:46px;font-weight:800;">No</button>
+            <button type="button" id="btnDeleteYes" class="btn-del-sm" style="min-height:46px;font-size:14.5px;font-weight:800;background:var(--danger-red);color:#fff;">Yes</button>
+          </div>
+        `
+      );
+      body.querySelector('#btnDeleteNo').addEventListener('click', closeModal);
+      body.querySelector('#btnDeleteYes').addEventListener('click', () => {
+        const next = state.posts.filter((p) => p.id !== post.id);
+        savePosts(next);
+        closeModal();
+        renderProfileView();
+        renderHomeFeed();
+        showToast('Post deleted.');
+      });
+    }
+
     document.getElementById('myPostsList').addEventListener('click', (e) => {
       const editBtn = e.target.closest('[data-edit-id]');
       if (editBtn) {
@@ -1275,11 +1341,8 @@
       }
       const delBtn = e.target.closest('[data-del-id]');
       if (delBtn) {
-        const next = state.posts.filter((p) => p.id !== delBtn.dataset.delId);
-        savePosts(next);
-        renderProfileView();
-        renderHomeFeed();
-        showToast('Post deleted.');
+        const post = state.posts.find((p) => p.id === delBtn.dataset.delId);
+        if (post) openDeleteConfirmModal(post);
       }
     });
 
@@ -1337,6 +1400,30 @@
 
     resetPostForm();
     detectAndApplyDeviceLocality();
+
+    const sentinel = document.getElementById('feedSentinel');
+    if (sentinel && 'IntersectionObserver' in window) {
+      feedObserver = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            appendNextFeedBatch();
+          }
+        },
+        { rootMargin: '400px 0px' }
+      );
+      feedObserver.observe(sentinel);
+    } else if (sentinel) {
+      sentinel.addEventListener('click', appendNextFeedBatch);
+    }
+
+    // Boot Splash Screen dismiss smoothly
+    setTimeout(() => {
+      const splash = document.getElementById('rentoSplash');
+      if (splash) {
+        splash.classList.add('fade-out');
+        setTimeout(() => splash.remove(), 360);
+      }
+    }, 650);
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch(() => {});

@@ -461,12 +461,13 @@ fun ProfileScreen(
                     key = { "my_post_${it.id}" },
                     contentType = { "my_post_card" }
                 ) { post ->
-                    PropertyPostCard(
-                        post = post,
-                        onCardClick = { detailPost = post },
-                        onSearchLocationClick = { onQuickSearchLocation(post.city) },
-                        onCallClick = { ContactIntentHelper.dialPhone(context, post.phoneNumber) },
-                        onWhatsAppClick = {
+                    val onCardClick = remember(post.id) { { detailPost = post } }
+                    val onSearchClick = remember(post.id, post.city) { { onQuickSearchLocation(post.city) } }
+                    val onCallClick = remember(post.id, post.phoneNumber) {
+                        { ContactIntentHelper.dialPhone(context, post.phoneNumber) }
+                    }
+                    val onWhatsAppClick = remember(post.id, post.whatsappNumber, post.title, post.city, post.area) {
+                        {
                             ContactIntentHelper.openWhatsApp(
                                 context,
                                 post.whatsappNumber,
@@ -474,10 +475,19 @@ fun ProfileScreen(
                                 post.city,
                                 post.area
                             )
-                        },
+                        }
+                    }
+                    val onEdit = remember(post.id) { { onEditPost(post) } }
+                    val onDelete = remember(post.id) { { postPendingDelete = post } }
+                    PropertyPostCard(
+                        post = post,
+                        onCardClick = onCardClick,
+                        onSearchLocationClick = onSearchClick,
+                        onCallClick = onCallClick,
+                        onWhatsAppClick = onWhatsAppClick,
                         showOwnerControls = true,
-                        onEditClick = { onEditPost(post) },
-                        onDeleteClick = { postPendingDelete = post }
+                        onEditClick = onEdit,
+                        onDeleteClick = onDelete
                     )
                 }
             }
@@ -508,7 +518,7 @@ fun ProfileScreen(
             onDismissRequest = { postPendingDelete = null },
             title = { Text("Delete Rental Post?") },
             text = {
-                Text("Remove \"${post.title}\" in ${post.city}, ${post.area} permanently?")
+                Text("Do you want to delete \"${post.title}\" in ${post.city}, ${post.area}?")
             },
             confirmButton = {
                 Button(
@@ -519,12 +529,15 @@ fun ProfileScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = DangerRed),
                     modifier = Modifier.testTag("btn_confirm_delete_post")
                 ) {
-                    Text("Delete")
+                    Text("Yes", fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { postPendingDelete = null }) {
-                    Text("Cancel")
+                OutlinedButton(
+                    onClick = { postPendingDelete = null },
+                    modifier = Modifier.testTag("btn_cancel_delete_post")
+                ) {
+                    Text("No", fontWeight = FontWeight.Bold)
                 }
             }
         )

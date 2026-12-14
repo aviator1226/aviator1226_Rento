@@ -1,5 +1,8 @@
 package com.example.data.location
 
+import androidx.compose.runtime.Immutable
+
+@Immutable
 data class CountryInfo(
   val name: String,
   val iso2: String,

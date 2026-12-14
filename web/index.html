@@ -15,6 +15,20 @@
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
+  <!-- Modern Splash Screen -->
+  <div id="rentoSplash" class="rento-splash" aria-hidden="true">
+    <div class="splash-glow"></div>
+    <div class="splash-inner">
+      <div class="splash-emblem-ring">
+        <img src="/assets/ic_rental_logo.jpg" alt="Rento" class="splash-emblem" />
+      </div>
+      <div class="splash-wordmark">RENT<span class="gold-o">O</span></div>
+      <div class="splash-bar"><div class="splash-bar-fill"></div></div>
+      <div class="splash-pill">RENTAL HUB • ZERO COMMISSION</div>
+      <p class="splash-tagline">Mkan • Apartments • Dukan</p>
+    </div>
+  </div>
+
   <!-- Desktop / Tablet Top Navigation -->
   <header class="topbar">
     <div class="topbar-inner">
@@ -125,6 +139,7 @@
 
       <!-- Feed Grid -->
       <div id="postsGrid" class="posts-grid"></div>
+      <div id="feedSentinel" class="feed-sentinel hidden">Loading more properties…</div>
 
       <!-- Empty State -->
       <div id="emptyState" class="empty-state hidden">

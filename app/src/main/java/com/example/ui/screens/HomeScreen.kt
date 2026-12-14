@@ -653,19 +653,23 @@ fun HomeScreen(
                     key = { it.id },
                     contentType = { "property_card" }
                 ) { post ->
-                    val isInDetectedCity = detectedLocality.city.isNotBlank() &&
-                        post.city.equals(detectedLocality.city, ignoreCase = true)
-                    PropertyPostCard(
-                        post = post,
-                        onCardClick = { selectedPostForDetail = post },
-                        onSearchLocationClick = {
+                    val isInDetectedCity = remember(post.city, detectedLocality.city) {
+                        detectedLocality.city.isNotBlank() &&
+                            post.city.equals(detectedLocality.city, ignoreCase = true)
+                    }
+                    val onCardClick = remember(post.id) { { selectedPostForDetail = post } }
+                    val onSearchClick = remember(post.id, post.city) {
+                        {
                             onQuickSearchLocation(post.city)
                             coroutineScope.launch { listState.scrollToItem(1) }
-                        },
-                        onCallClick = {
-                            ContactIntentHelper.dialPhone(context, post.phoneNumber)
-                        },
-                        onWhatsAppClick = {
+                            Unit
+                        }
+                    }
+                    val onCallClick = remember(post.id, post.phoneNumber) {
+                        { ContactIntentHelper.dialPhone(context, post.phoneNumber) }
+                    }
+                    val onWhatsAppClick = remember(post.id, post.whatsappNumber, post.title, post.city, post.area) {
+                        {
                             ContactIntentHelper.openWhatsApp(
                                 context = context,
                                 rawWhatsApp = post.whatsappNumber,
@@ -673,7 +677,14 @@ fun HomeScreen(
                                 city = post.city,
                                 area = post.area
                             )
-                        },
+                        }
+                    }
+                    PropertyPostCard(
+                        post = post,
+                        onCardClick = onCardClick,
+                        onSearchLocationClick = onSearchClick,
+                        onCallClick = onCallClick,
+                        onWhatsAppClick = onWhatsAppClick,
                         isLocalCity = isInDetectedCity,
                         showOwnerControls = false
                     )

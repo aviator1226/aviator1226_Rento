@@ -1,6 +1,8 @@
 package com.example.data.model
 
+import androidx.compose.runtime.Immutable
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
 enum class PropertyType(val label: String, val urduTag: String) {
@@ -16,7 +18,17 @@ enum class PropertyType(val label: String, val urduTag: String) {
   }
 }
 
-@Entity(tableName = "property_posts")
+@Immutable
+@Entity(
+  tableName = "property_posts",
+  indices = [
+    Index(value = ["updatedAt"]),
+    Index(value = ["isMine", "updatedAt"]),
+    Index(value = ["city"]),
+    Index(value = ["country"]),
+    Index(value = ["propertyType"]),
+  ],
+)
 data class PropertyPost(
   @PrimaryKey(autoGenerate = true) val id: Long = 0L,
   val title: String,
