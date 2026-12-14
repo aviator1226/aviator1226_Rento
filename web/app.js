@@ -1352,6 +1352,76 @@
       if (e.target.id === 'modalBackdrop') closeModal();
     });
 
+    // Website APK Download & PWA Install Flow (Website only; Android app stays Play-compliant)
+    const ANDROID_APK_PATH = '/downloads/rento.apk';
+    const GITHUB_RELEASES_URL = 'https://github.com/aviator1226/aviator1226_Rento/releases/latest';
+
+    async function handleDownloadApkClick() {
+      let hasHostedApk = false;
+      try {
+        const res = await fetch(ANDROID_APK_PATH, { method: 'HEAD' });
+        if (res.ok) {
+          const contentType = (res.headers.get('content-type') || '').toLowerCase();
+          // Ensure Netlify SPA redirect didn't return index.html
+          if (!contentType.includes('text/html')) {
+            hasHostedApk = true;
+          }
+        }
+      } catch {
+        hasHostedApk = false;
+      }
+
+      if (hasHostedApk) {
+        const a = document.createElement('a');
+        a.href = ANDROID_APK_PATH;
+        a.download = 'Rento.apk';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast('Downloading Rento Android APK…');
+        return;
+      }
+
+      const canInstallPwa = Boolean(state.deferredInstallPrompt);
+      const body = openModal(
+        'Download Rento Android App',
+        `
+          <div style="text-align:center;padding:8px 4px;">
+            <img src="/assets/ic_rental_logo.jpg" alt="Rento App" style="width:76px;height:76px;border-radius:20px;border:2px solid #FBBF24;object-fit:cover;margin-bottom:10px;" />
+            <h3 style="margin:0 0 6px;color:var(--emerald-primary);">RENTO — Android App (APK)</h3>
+            <p style="margin:0 0 16px;color:var(--text-muted);font-size:14px;line-height:1.5;">
+              Browse Mkan, Apartments &amp; Dukan in your city with direct Call &amp; WhatsApp and zero commission.
+            </p>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <a class="apk-btn-gold" style="justify-content:center;min-height:48px;" href="${GITHUB_RELEASES_URL}" target="_blank" rel="noopener">
+                ⬇️ Download Rento APK (GitHub Releases)
+              </a>
+              ${
+                canInstallPwa
+                  ? '<button type="button" id="btnModalInstallPwa" class="btn-primary" style="min-height:46px;">⚡ Instant Install Web App</button>'
+                  : ''
+              }
+            </div>
+            <p style="margin:14px 0 0;font-size:12px;color:var(--text-muted);">
+              Tip: You can also upload <code>rento.apk</code> to <code>web/downloads/rento.apk</code> on Netlify for instant 1-tap direct APK downloads.
+            </p>
+          </div>
+        `
+      );
+      body.querySelector('#btnModalInstallPwa')?.addEventListener('click', () => {
+        closeModal();
+        triggerInstall();
+      });
+    }
+
+    ['btnDownloadApkTop', 'btnDownloadApkBanner', 'btnDownloadApkHero', 'btnDownloadApkProfile'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('click', handleDownloadApkClick);
+    });
+
+    document.getElementById('btnDismissApkBanner')?.addEventListener('click', () => {
+      document.getElementById('apkPromoBanner')?.classList.add('hidden');
+    });
+
     // PWA Install Prompt
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();

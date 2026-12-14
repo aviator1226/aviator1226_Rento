@@ -255,6 +255,97 @@ button, a, input, textarea, [role="button"] {
   cursor: pointer;
 }
 
+.btn-apk-top {
+  background: #FBBF24;
+  color: #111827;
+  border: none;
+  padding: 8px 12px;
+  border-radius: 11px;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.apk-promo-banner {
+  background: linear-gradient(90deg, #042615 0%, #0D6E3E 100%);
+  color: #FFFFFF;
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  border-radius: 18px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.apk-promo-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.apk-promo-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 2px solid #FBBF24;
+  flex-shrink: 0;
+}
+
+.apk-promo-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.apk-promo-text strong {
+  font-size: 14px;
+  color: #FEF3C7;
+}
+
+.apk-promo-text span {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.apk-promo-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.apk-btn-gold,
+.hero-btn-gold {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #FBBF24;
+  color: #111827;
+  border: none;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-weight: 800;
+  font-size: 13.5px;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.apk-dismiss-btn {
+  background: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+  border: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .btn-post-cta {
   display: none;
   background: var(--dukan-accent);

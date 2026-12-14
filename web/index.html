@@ -45,8 +45,11 @@
       </nav>
 
       <div class="topbar-actions">
+        <button type="button" id="btnDownloadApkTop" class="btn-apk-top">
+          ⬇️ Download APK
+        </button>
         <button type="button" id="btnInstallPwaTop" class="btn-install hidden">
-          Install App
+          Install Web App
         </button>
         <button type="button" class="btn-post-cta" data-nav="post">+ Post Property</button>
       </div>
@@ -56,6 +59,21 @@
   <main class="app-shell">
     <!-- HOME SCREEN -->
     <section id="view-home" class="view active" aria-label="Explore Rentals">
+      <!-- Website APK Download Promo Banner -->
+      <div id="apkPromoBanner" class="apk-promo-banner">
+        <div class="apk-promo-left">
+          <img src="/assets/ic_rental_logo.jpg" alt="Rento Android App" class="apk-promo-icon" />
+          <div class="apk-promo-text">
+            <strong>Download Rento Android App (APK)</strong>
+            <span>Fast local-city rentals on your phone • Direct Call &amp; WhatsApp</span>
+          </div>
+        </div>
+        <div class="apk-promo-actions">
+          <button type="button" id="btnDownloadApkBanner" class="apk-btn-gold">⬇️ Download APK</button>
+          <button type="button" id="btnDismissApkBanner" class="apk-dismiss-btn" aria-label="Dismiss banner">✕</button>
+        </div>
+      </div>
+
       <!-- Hero Banner -->
       <div class="hero-banner">
         <img src="/assets/img_hero_rental.jpg" alt="Rento Properties" class="hero-bg" />
@@ -81,9 +99,13 @@
               <span class="btn-icon" aria-hidden="true">🏠</span>
               <span>Post Free</span>
             </button>
-            <button type="button" id="btnInstallPwaHero" class="hero-btn-glass hidden">
+            <button type="button" id="btnDownloadApkHero" class="hero-btn-gold">
               <span class="btn-icon" aria-hidden="true">📲</span>
-              <span>Install App</span>
+              <span>Download APK</span>
+            </button>
+            <button type="button" id="btnInstallPwaHero" class="hero-btn-glass hidden">
+              <span class="btn-icon" aria-hidden="true">⚡</span>
+              <span>Install Web App</span>
             </button>
           </div>
         </div>
@@ -293,9 +315,12 @@
           </form>
 
           <div class="dual-platform-box">
-            <strong>📱 2-in-1 Android + Web App</strong>
-            <p>You can install Rento directly on your phone home screen as a Web App or use the native Android APK — same clean interface and smart local-city feed.</p>
-            <button type="button" id="btnInstallFromProfile" class="btn-outline hidden">Install Rento Web App</button>
+            <strong>📱 Get Rento on Your Android Phone</strong>
+            <p>Download the Rento Android APK directly from this website for the full native experience on your phone.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" id="btnDownloadApkProfile" class="apk-btn-gold">⬇️ Download Android APK</button>
+              <button type="button" id="btnInstallFromProfile" class="btn-outline hidden">Install Web App</button>
+            </div>
           </div>
         </div>
 
