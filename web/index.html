@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Rento — Mkan, Apartments &amp; Dukan for Rent Worldwide</title>
+  <meta name="description" content="Find and post Mkan, Apartments, and Dukan for rent worldwide with smart local-city priority and direct Call & WhatsApp." />
+  <meta name="theme-color" content="#0D6E3E" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/jpeg" href="/assets/ic_rental_logo.jpg" />
+  <link rel="apple-touch-icon" href="/assets/ic_rental_logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Desktop / Tablet Top Navigation -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button type="button" class="brand-lockup" data-nav="home" aria-label="Rento Home">
+        <img src="/assets/ic_rental_logo.jpg" alt="Rento Logo" class="brand-avatar" />
+        <span class="brand-wordmark">RENT<span class="gold-o">O</span></span>
+        <span class="brand-pill">2-in-1 Web &amp; Android</span>
+      </button>
+
+      <nav class="desktop-nav" aria-label="Primary Navigation">
+        <button type="button" class="nav-btn active" data-nav="home">Explore</button>
+        <button type="button" class="nav-btn" data-nav="post">Post Free</button>
+        <button type="button" class="nav-btn" data-nav="profile">Profile &amp; My Ads</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button type="button" id="btnInstallPwaTop" class="btn-install hidden">
+          Install App
+        </button>
+        <button type="button" class="btn-post-cta" data-nav="post">+ Post Property</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <!-- HOME SCREEN -->
+    <section id="view-home" class="view active" aria-label="Explore Rentals">
+      <!-- Hero Banner -->
+      <div class="hero-banner">
+        <img src="/assets/img_hero_rental.jpg" alt="Rento Properties" class="hero-bg" />
+        <div class="hero-scrim"></div>
+        <div class="hero-content">
+          <div>
+            <div class="hero-title-row">
+              <h1 class="hero-logo">RENT<span class="gold-o">O</span></h1>
+              <span class="rental-hub-badge">RENTAL HUB</span>
+            </div>
+            <div class="hero-accent-line"></div>
+            <p class="hero-subtitle" id="heroSubtitle">
+              Find Mkan, Apartments &amp; Dukan in 500+ Countries
+            </p>
+          </div>
+
+          <div class="hero-actions">
+            <button type="button" id="btnNearMeGps" class="hero-btn-light">
+              <span class="btn-icon" aria-hidden="true">📍</span>
+              <span>Near Me GPS</span>
+            </button>
+            <button type="button" id="btnHeroPostFree" class="hero-btn-orange">
+              <span class="btn-icon" aria-hidden="true">🏠</span>
+              <span>Post Free</span>
+            </button>
+            <button type="button" id="btnInstallPwaHero" class="hero-btn-glass hidden">
+              <span class="btn-icon" aria-hidden="true">📲</span>
+              <span>Install App</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Auto-Detected City Priority Banner -->
+      <div id="autoLocalityBanner" class="locality-banner" role="button" tabindex="0" title="Tap to refresh detected city">
+        <div class="locality-left">
+          <span id="localityFlag" class="locality-flag">🌍</span>
+          <div class="locality-text-wrap">
+            <strong id="localityTitle">Detecting your city automatically…</strong>
+            <span id="localitySource">Smart local-city priority active (GPS on or off)</span>
+          </div>
+        </div>
+        <span class="locality-refresh-pill">Refresh ↻</span>
+      </div>
+
+      <!-- 1-Letter Instant Search -->
+      <div class="search-wrap">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input
+          type="search"
+          id="homeSearchInput"
+          class="search-input"
+          placeholder="Type even 1 letter of City or Area (e.g. L, K, D)…"
+          autocomplete="off"
+        />
+        <button type="button" id="btnClearSearch" class="search-clear hidden" aria-label="Clear search">✕</button>
+      </div>
+
+      <!-- Filters Strip -->
+      <div class="filters-strip">
+        <div class="chip-row" id="typeChips">
+          <button type="button" class="chip active" data-type="">All Types</button>
+          <button type="button" class="chip" data-type="MKAN">🏠 Mkan</button>
+          <button type="button" class="chip" data-type="APARTMENT">🏢 Apartment</button>
+          <button type="button" class="chip" data-type="DUKAN">🏪 Dukan</button>
+        </div>
+
+        <div class="chip-row">
+          <button type="button" id="btnFilterCountry" class="chip chip-soft">🌍 Country (500+)</button>
+          <button type="button" id="btnFilterCity" class="chip chip-soft">🏙️ All Cities</button>
+          <button type="button" id="btnSortOrder" class="chip chip-soft">⇅ Nearby &amp; Relevant</button>
+          <button type="button" id="btnClearAllFilters" class="chip chip-danger hidden">✕ Reset</button>
+        </div>
+      </div>
+
+      <!-- Results Count -->
+      <div class="results-bar">
+        <span id="resultsCountText">Loading properties…</span>
+        <span class="zero-fee-tag">Direct Owner • Zero Commission</span>
+      </div>
+
+      <!-- Feed Grid -->
+      <div id="postsGrid" class="posts-grid"></div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="empty-state hidden">
+        <div class="empty-icon">🔍</div>
+        <h3>No matching properties found</h3>
+        <p>Try clearing filters, searching another city letter, or post a rental property for free.</p>
+        <button type="button" id="btnEmptyReset" class="btn-primary">Show All Properties</button>
+      </div>
+    </section>
+
+    <!-- POST FORM SCREEN -->
+    <section id="view-post" class="view" aria-label="Post or Edit Property">
+      <div class="form-card">
+        <div class="form-header">
+          <div>
+            <h2 id="formHeading">Post Property Free</h2>
+            <p>Reach renters in your city first — direct Call &amp; WhatsApp, zero fee.</p>
+          </div>
+          <button type="button" id="btnCancelEdit" class="btn-outline hidden">Cancel Edit</button>
+        </div>
+
+        <form id="propertyForm" novalidate>
+          <input type="hidden" id="editingPostId" value="" />
+
+          <div class="form-group">
+            <label for="postTitle">Property Title *</label>
+            <input type="text" id="postTitle" required placeholder="e.g. Brand New 3-Bed Family Mkan near Park" />
+          </div>
+
+          <div class="form-group">
+            <label>Property Category *</label>
+            <div class="segmented-3" id="formTypeSelector">
+              <button type="button" class="seg-btn active" data-form-type="MKAN">🏠 Mkan</button>
+              <button type="button" class="seg-btn" data-form-type="APARTMENT">🏢 Apartment</button>
+              <button type="button" class="seg-btn" data-form-type="DUKAN">🏪 Dukan</button>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>Country (Auto Currency &amp; Code) *</label>
+              <button type="button" id="btnFormCountry" class="picker-btn">🇵🇰 Pakistan (PKR)</button>
+            </div>
+            <div class="form-group">
+              <label for="postCity">City *</label>
+              <div class="city-input-combo">
+                <input type="text" id="postCity" required placeholder="Select or type city" />
+                <button type="button" id="btnFormCityList" class="btn-mini">List</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="postArea">Area / Sector / Street *</label>
+              <input type="text" id="postArea" required placeholder="e.g. DHA Phase 6, Gulshan Block 13D" />
+            </div>
+            <div class="form-group">
+              <label for="postPrice">Monthly Rent (<span id="formCurrencyLabel">PKR Rs</span>) *</label>
+              <input type="number" id="postPrice" min="1" step="1" required placeholder="e.g. 65000" />
+            </div>
+          </div>
+
+          <div class="gps-inline-row">
+            <button type="button" id="btnFormGps" class="btn-outline">📍 Auto-Fill My Current Location</button>
+            <span id="formGpsStatus" class="muted-hint"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="postDescription">Description</label>
+            <textarea id="postDescription" rows="3" placeholder="Rooms, size, nearby landmarks, utilities, parking…"></textarea>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="postPhone">Contact Phone (with country code) *</label>
+              <input type="tel" id="postPhone" required placeholder="+923001234567" />
+            </div>
+            <div class="form-group">
+              <label for="postWhatsapp">WhatsApp Number</label>
+              <input type="tel" id="postWhatsapp" placeholder="+923001234567" />
+              <label class="checkbox-inline">
+                <input type="checkbox" id="chkSameWhatsapp" checked />
+                <span>Same as Phone for WhatsApp</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Property Photos (Up to 6 photos)</label>
+            <div class="photo-upload-row">
+              <label class="upload-tile" for="postImagesInput">
+                <span>📸 + Add Photos</span>
+                <input type="file" id="postImagesInput" accept="image/*" multiple hidden />
+              </label>
+              <div id="formImagePreviews" class="preview-strip"></div>
+            </div>
+          </div>
+
+          <p id="formError" class="form-error hidden"></p>
+
+          <button type="submit" id="btnSubmitPost" class="btn-primary btn-full">
+            Publish Property Free on Rento
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- PROFILE & MY ADS SCREEN -->
+    <section id="view-profile" class="view" aria-label="User Profile and Saved Posts">
+      <div class="profile-grid">
+        <div class="form-card">
+          <div class="profile-header">
+            <label class="avatar-picker" for="profileAvatarInput" title="Change profile photo">
+              <img id="profileAvatarImg" src="/assets/ic_rental_logo.jpg" alt="Profile Avatar" />
+              <span class="avatar-edit-badge">📷</span>
+              <input type="file" id="profileAvatarInput" accept="image/*" hidden />
+            </label>
+            <div>
+              <h2 id="profileDisplayName">Rento User</h2>
+              <p id="profileDisplayLocation">Pakistan</p>
+            </div>
+          </div>
+
+          <form id="profileForm">
+            <div class="form-group">
+              <label for="profileName">Your Name</label>
+              <input type="text" id="profileName" placeholder="Full name" />
+            </div>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="profilePhone">Phone Number</label>
+                <input type="tel" id="profilePhone" placeholder="+923001234567" />
+              </div>
+              <div class="form-group">
+                <label for="profileWhatsapp">WhatsApp</label>
+                <input type="tel" id="profileWhatsapp" placeholder="+923001234567" />
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label>Default Country</label>
+                <button type="button" id="btnProfileCountry" class="picker-btn">🇵🇰 Pakistan</button>
+              </div>
+              <div class="form-group">
+                <label for="profileCity">Default City</label>
+                <input type="text" id="profileCity" placeholder="e.g. Lahore" />
+              </div>
+            </div>
+            <button type="submit" class="btn-primary btn-full">Save Profile Settings</button>
+          </form>
+
+          <div class="dual-platform-box">
+            <strong>📱 2-in-1 Android + Web App</strong>
+            <p>You can install Rento directly on your phone home screen as a Web App or use the native Android APK — same clean interface and smart local-city feed.</p>
+            <button type="button" id="btnInstallFromProfile" class="btn-outline hidden">Install Rento Web App</button>
+          </div>
+        </div>
+
+        <div class="my-posts-panel">
+          <div class="panel-header">
+            <h3>My Saved Rental Posts</h3>
+            <span id="myPostsCount" class="count-pill">0</span>
+          </div>
+          <div id="myPostsList" class="my-posts-list"></div>
+          <div id="myPostsEmpty" class="empty-state compact">
+            <p>You haven't posted any properties yet.</p>
+            <button type="button" class="btn-primary" data-nav="post">Post Your First Property Free</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav" aria-label="Mobile Navigation">
+    <button type="button" class="bottom-nav-btn active" data-nav="home">
+      <span>🏠</span>
+      <small>Explore</small>
+    </button>
+    <button type="button" class="bottom-nav-btn" data-nav="post">
+      <span>➕</span>
+      <small>Post Free</small>
+    </button>
+    <button type="button" class="bottom-nav-btn" data-nav="profile">
+      <span>👤</span>
+      <small>Profile</small>
+    </button>
+  </nav>
+
+  <!-- Generic Picker / Sort / Detail Modal -->
+  <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 id="modalTitle">Select</h3>
+        <button type="button" id="btnCloseModal" class="modal-close" aria-label="Close">✕</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
