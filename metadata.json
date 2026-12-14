@@ -1,0 +1,6 @@
+{
+  "name": "Rento",
+  "description": "Global property rental marketplace for shops, houses, and apartments with real-time location, 300+ countries and cities, automatic currency detection, and direct Call & WhatsApp contact.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
